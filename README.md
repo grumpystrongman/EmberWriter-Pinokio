@@ -1,5 +1,13 @@
 # EmberWriter for Pinokio
 
+## December 1, 2026 - Scene delivery verification hotfix
+
+In Pinokio, click **Update**, then open **Studio > Scene Writer**. The new **Verify scene delivery** checkbox is enabled by default and remembers your preference. If the optional delivery check is too restrictive for your draft, uncheck it. Rejected manuscript prose is preserved as a clearly labeled partial/unverified draft when usable text remains; the author can review or continue it. This change is not a guarantee of model quality.
+
+![Actual EmberWriter Studio screenshot showing the new unchecked Verify scene delivery option](media/updates/scene-delivery-verification.png)
+
+The launcher automatically fetches the corrected application source from main. [Application fix and CI results](https://github.com/grumpystrongman/EmberWriter/pull/167).
+
 ## Market Directory and Submission Studio
 
 Click **Update** in Pinokio, then open **Submit → Market Directory**. Search 2,804 book publishers and filter researched listings by genre, submission route, guidelines availability, and packet availability. Start a packet from a publisher with bundled settings, or review the official requirements when a listing needs confirmation. EmberWriter keeps its private authorship review out of the submission ZIP.
