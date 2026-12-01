@@ -1,5 +1,15 @@
 # EmberWriter for Pinokio
 
+## December 1, 2026 - Offline Spelling & Grammar
+
+Click **Update** in Pinokio. In **Write**, choose **ABC Spelling & Grammar**, then **Check draft**. The same panel is available in **Studio > Working Draft**. Harper checks English spelling and grammar locally without relying on native browser spellcheck or an AI model. Select US or UK English, review individual suggestions, ignore findings, or add intentional words to your local dictionary. Manuscript corrections preserve supported formatting and remain undoable.
+
+![Spelling suggestions in the manuscript editor](media/updates/proofreading/01-manuscript-spelling.png)
+
+![Proofreading in Studio](media/updates/proofreading/03-studio-spelling.png)
+
+Tested using the installed Pinokio launcher and application on Windows with synthetic manuscripts. [Application fix and CI results](https://github.com/grumpystrongman/EmberWriter/pull/168).
+
 ## December 1, 2026 - Scene delivery verification hotfix
 
 In Pinokio, click **Update**, then open **Studio > Scene Writer**. The new **Verify scene delivery** checkbox is enabled by default and remembers your preference. If the optional delivery check is too restrictive for your draft, uncheck it. Rejected manuscript prose is preserved as a clearly labeled partial/unverified draft when usable text remains; the author can review or continue it. This change is not a guarantee of model quality.
