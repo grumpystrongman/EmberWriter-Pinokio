@@ -6,6 +6,7 @@ from contextlib import closing
 import json
 import os
 from pathlib import Path
+import platform
 import shutil
 import sqlite3
 import subprocess
@@ -83,15 +84,37 @@ def seed_data() -> None:
                 shutil.copy2(src, dst)
 
 
+def ollama_guidance() -> str:
+    if sys.platform.startswith("linux"):
+        return "Install native Ollama using https://docs.ollama.com/linux, then retry Install writing model."
+    if sys.platform == "darwin":
+        return "Install and open Ollama from https://ollama.com/download/mac, then retry Install writing model."
+    return "Install Ollama for your platform from https://ollama.com/download, then retry Install writing model."
+
+
 def ollama_executable(install: bool = False) -> str:
-    candidates = [
-        ROOT / "runtime" / "ollama" / "ollama.exe",
-        Path(os.getenv("LOCALAPPDATA", "")) / "Programs" / "Ollama" / "ollama.exe",
-    ]
-    found = shutil.which("ollama") or next((str(p) for p in candidates if p.is_file()), "")
+    # Pinokio's environment may omit system PATH entries. Only consider native
+    # executable locations; never try a cached Windows executable on Linux/macOS.
+    candidates = []
+    if sys.platform == "win32":
+        candidates.append(ROOT / "runtime" / "ollama" / "ollama.exe")
+        local_app_data = os.getenv("LOCALAPPDATA")
+        if local_app_data:
+            candidates.append(Path(local_app_data) / "Programs" / "Ollama" / "ollama.exe")
+    elif sys.platform.startswith("linux") or sys.platform == "darwin":
+        if sys.platform == "darwin":
+            candidates.append(Path("/Applications/Ollama.app/Contents/Resources/ollama"))
+        candidates.extend(Path(directory) / "ollama" for directory in (
+            "/usr/local/bin", "/usr/bin", "/opt/homebrew/bin",
+        ))
+    found = shutil.which("ollama") or next(
+        (str(p) for p in candidates if p.is_file() and os.access(p, os.X_OK)), ""
+    )
     if not found and install:
-        if sys.platform != "win32":
-            raise RuntimeError("This launcher supports Windows x64. Install Ollama for other platforms.")
+        # Only the Windows x64 standalone bundle is provisioned automatically.
+        # On other platforms there is no privileged install or foreign binary.
+        if sys.platform != "win32" or platform.machine().lower() not in ("amd64", "x86_64"):
+            return ""
         target = ROOT / "runtime" / "ollama"
         target.mkdir(parents=True, exist_ok=True)
         archive = target / "download.zip"
@@ -126,6 +149,8 @@ def backup() -> Path:
 
 def models() -> None:
     executable = ollama_executable(install=True)
+    if not executable:
+        raise SystemExit("Ollama CLI is unavailable. " + ollama_guidance())
     sys.path.insert(0, str(APP / "backend"))
     import asyncio
     from app.ollama_runtime import ensure_ollama_ready
@@ -140,10 +165,18 @@ def main() -> None:
     mode = sys.argv[1]
     if mode == "install":
         seed_data()
-        executable = ollama_executable(install=True)
-        subprocess.run([executable, "--version"], check=True)
+        # Local AI is optional. A failed/missing Ollama runtime must not prevent
+        # authors from opening or editing their manuscripts.
+        try:
+            executable = ollama_executable(install=True)
+            if executable:
+                subprocess.run([executable, "--version"], check=True, timeout=30)
+            else:
+                print("Optional Ollama CLI not found. " + ollama_guidance(), flush=True)
+        except (OSError, RuntimeError, subprocess.SubprocessError, zipfile.BadZipFile) as exc:
+            print(f"Optional Ollama setup unavailable ({exc}). {ollama_guidance()}", flush=True)
         (ROOT / ".installed").write_text("Installation completed\n", encoding="utf-8")
-        print("EmberWriter installed. Existing Ollama models reused; use Install writing model if needed.", flush=True)
+        print("EmberWriter installed. Writing and editing work without an AI model. Use Install writing model when ready.", flush=True)
     elif mode == "backup":
         backup()
     elif mode == "models":
