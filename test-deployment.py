@@ -1,7 +1,9 @@
 """Exercise SQLite WAL snapshots and non-destructive migration with synthetic data."""
 import json
+import os
 from pathlib import Path
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -10,6 +12,80 @@ import manage
 
 
 class DeploymentTests(unittest.TestCase):
+    def test_missing_ollama_on_linux_mac_and_windows_arm_does_not_block_install(self):
+        for system, machine in (("linux", "x86_64"), ("linux", "aarch64"),
+                                ("darwin", "arm64"), ("win32", "ARM64")):
+            with self.subTest(system=system, machine=machine), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                app = root / "app"
+                app.mkdir()
+                with patch.object(manage, "ROOT", root), patch.object(manage, "APP", app), \
+                     patch.object(manage.sys, "platform", system), \
+                     patch.object(manage.platform, "machine", return_value=machine), \
+                     patch.object(manage.shutil, "which", return_value=None), \
+                     patch.object(Path, "is_file", return_value=False), \
+                     patch.object(manage.urllib.request, "urlretrieve") as download, \
+                     patch.object(manage.subprocess, "run") as command, \
+                     patch.object(manage.sys, "argv", ["manage.py", "install"]):
+                    manage.main()
+                    download.assert_not_called()
+                    command.assert_not_called()
+                self.assertTrue((root / ".installed").is_file())
+                self.assertTrue((root / "data" / "projects").is_dir())
+
+    def test_existing_native_ollama_is_reused_without_downloading(self):
+        with tempfile.TemporaryDirectory() as folder:
+            executable = str(Path(folder) / "ollama")
+            with patch.object(manage.shutil, "which", return_value=executable), \
+                 patch.dict(os.environ, {"PATH": "original"}), \
+                 patch.object(manage.urllib.request, "urlretrieve") as download:
+                self.assertEqual(manage.ollama_executable(install=True), executable)
+                self.assertEqual(os.environ["PATH"].split(os.pathsep)[0], folder)
+                download.assert_not_called()
+
+    def test_optional_runtime_failure_does_not_erase_author_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            app = root / "app"
+            app.mkdir()
+            (root / "data").mkdir()
+            draft = root / "data" / "draft.md"
+            draft.write_text("my draft", encoding="utf-8")
+            for failure in (OSError("download unavailable"), subprocess.CalledProcessError(1, "ollama")):
+                with self.subTest(failure=failure), patch.object(manage, "ROOT", root), \
+                     patch.object(manage, "APP", app), \
+                     patch.object(manage, "ollama_executable", side_effect=failure), \
+                     patch.object(manage.sys, "argv", ["manage.py", "install"]):
+                    manage.main()
+                    self.assertTrue((root / ".installed").is_file())
+                    self.assertEqual(draft.read_text(encoding="utf-8"), "my draft")
+
+    def test_explicit_model_install_without_cli_exits_with_native_guidance(self):
+        with patch.object(manage.sys, "platform", "linux"), \
+             patch.object(manage, "ollama_executable", return_value=""), \
+             patch.object(manage.subprocess, "run") as command:
+            with self.assertRaisesRegex(SystemExit, "https://docs.ollama.com/linux"):
+                manage.models()
+            command.assert_not_called()
+
+    def test_windows_x64_keeps_standalone_provisioning(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            def download(_url, archive):
+                import zipfile
+                with zipfile.ZipFile(archive, "w") as bundle:
+                    bundle.writestr("ollama.exe", "synthetic placeholder")
+            with patch.object(manage, "ROOT", root), \
+                 patch.object(manage.sys, "platform", "win32"), \
+                 patch.object(manage.platform, "machine", return_value="AMD64"), \
+                 patch.dict(os.environ, {"PATH": "", "LOCALAPPDATA": ""}), \
+                 patch.object(manage.shutil, "which", return_value=None), \
+                 patch.object(manage.urllib.request, "urlretrieve", side_effect=download) as provision:
+                executable = manage.ollama_executable(install=True)
+                self.assertEqual(Path(executable), root / "runtime" / "ollama" / "ollama.exe")
+                self.assertTrue(Path(executable).is_file())
+                provision.assert_called_once()
+
     def test_wal_snapshot_verifies_and_releases_windows_handles(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

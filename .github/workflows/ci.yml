@@ -7,8 +7,12 @@ on:
   workflow_dispatch:
 
 jobs:
-  windows-launcher-contract:
-    runs-on: windows-latest
+  launcher-contract:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
@@ -20,7 +24,7 @@ jobs:
           node-version: '22'
       - name: Test installation, backups, demo/privacy isolation and safe updates
         run: python test-release-qualification.py -v
-      - name: Prove SQLite snapshots release live Windows file locks
+      - name: Test SQLite snapshots and optional native Ollama provisioning
         run: python test-deployment.py -v
       - name: Validate menu and separate opt-in model installation
         run: node test-menu.js
@@ -30,4 +34,4 @@ jobs:
         run: python -m compileall -q test-live-release.py serve.py manage.py
       - name: State limitations honestly
         run: |
-          echo "Static and synthetic contract tests do not replace a fresh Windows or real Pinokio UI installation drill."
+          echo "Static and synthetic contract tests do not replace a fresh-device or real Pinokio UI installation drill."

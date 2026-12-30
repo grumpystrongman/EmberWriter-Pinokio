@@ -1,5 +1,25 @@
 # EmberWriter for Pinokio
 
+## December 30, 2026 - Linux/macOS installation recovery
+
+EmberWriter no longer aborts installation when Ollama is missing on Linux or
+macOS (including the reported Arch Linux failure). Core writing and editing
+do not require Ollama. Native Ollama installations are reused; the automatic
+standalone runtime remains Windows x64 only. On other platforms install Ollama
+separately using the [Linux instructions](https://docs.ollama.com/linux) or
+[macOS download](https://ollama.com/download/mac), then select **Install writing
+model (if missing)** if you want local AI.
+
+If a previous installation failed before the menu showed **Update**, close its
+running terminal, refresh the launcher from Pinokio, or run `git pull --ff-only`
+in the existing `EmberWriter-Pinokio.git` launcher folder, then retry **Install**.
+Do not delete your existing `data/`, `demo-data/`, or backups. A Vite chunk-size
+warning alone is not an installation failure.
+
+Cross-platform launcher contracts are covered by tests; full fresh-device
+Pinokio installation and optional audio/GPU features on every OS still require
+real-device acceptance.
+
 ## December 1, 2026 - Offline Spelling & Grammar
 
 Click **Update** in Pinokio. In **Write**, choose **ABC Spelling & Grammar**, then **Check draft**. The same panel is available in **Studio > Working Draft**. Harper checks English spelling and grammar locally without relying on native browser spellcheck or an AI model. Select US or UK English, review individual suggestions, ignore findings, or add intentional words to your local dictionary. Manuscript corrections preserve supported formatting and remain undoable.
@@ -52,7 +72,7 @@ EmberWriter now creates a **separate audiobook-only performance manuscript** wit
 
 RC2 is a public **release candidate**, not an approved commercial audiobook. The 70 dialogue passages in the 3-chapter test have assigned speakers (30 editor-suggested assignments pending author review). The new draft recordings still require human listening approval. Full backend suite: **559 passed**; frontend production build: passed. Existing Pinokio users can click **Update** to get the updated source.
 
-A one-click local **author-led, full-book writing studio** for Windows x64. Bring your premise, world, characters and creative direction; EmberWriter can propose the outline and draft the whole novel while you edit, redirect and approve every chapter. The application also includes local writing-quality diagnostics, continuity reviews, PDF/EPUB/DOCX publishing tools and offline Windows audiobook narration (WAV/MP3). The first-run fictional demonstration is safely separate from your private library.
+A one-click local **author-led, full-book writing studio** (Windows x64 is the original tested setup; Linux/macOS can install the core without Ollama). Bring your premise, world, characters and creative direction; EmberWriter can propose the outline and draft the whole novel while you edit, redirect and approve every chapter. The application also includes local writing-quality diagnostics, continuity reviews, PDF/EPUB/DOCX publishing tools and offline Windows audiobook narration (WAV/MP3). The first-run fictional demonstration is safely separate from your private library.
 
 ## Simplified, tested interface
 
@@ -77,10 +97,10 @@ This is a local-first writing and book-production studio. AI and heuristic obser
 
 ## Install with Pinokio
 
-1. Install Pinokio 8 or later on Windows x64.
+1. Install Pinokio 8 or later for your platform. Windows x64 is the original tested setup; Linux/macOS launcher contracts are covered by tests but full-device acceptance is pending.
 2. Choose **Download from URL** (or **Ask Pinokio → Download**, depending on your version).
 3. Enter `https://github.com/grumpystrongman/EmberWriter-Pinokio` and install this launcher.
-4. Click **Install**. The launcher clones the public application source from `https://github.com/grumpystrongman/EmberWriter`, creates a Python 3.11 environment, installs backend dependencies, builds the frontend and provisions/reuses Ollama.
+4. Click **Install**. The launcher clones the public application source from `https://github.com/grumpystrongman/EmberWriter`, creates a Python 3.11 environment, installs backend dependencies, builds the frontend and reuses native Ollama if available. On Windows x64 it attempts standalone Ollama provisioning; the writing studio can install without it.
 5. After installation, click **Start DEMO (sample stories only)**, then **Open DEMO**. You can separately select **Start PRIVATE (your manuscripts)** and **Open PRIVATE**.
 6. Optionally choose **Install writing model (if missing)**. Model downloads may be large. Models are not automatically pulled on launch.
 
